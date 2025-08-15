@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>TZY | Rann JASEB API</title>
+<style>
+  :root{
+    --bg:#0a1a2a; --card:#121f3d; --input:#1c2a48; --input-focus:#224274;
+    --accent1:#ff416c; --accent2:#ff4b2b; --green1:#27ae60; --green2:#2ecc40;
+  }
+  *{box-sizing:border-box}
+  body{font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:#fff;margin:0;padding:0}
+  .menu-btn{
+    position:fixed; top:14px; right:18px; z-index:1200;
+    background:var(--input); padding:8px 12px; border-radius:10px; cursor:pointer;
+    display:none; user-select:none; box-shadow:0 6px 18px rgba(0,0,0,.5);
+    font-size:20px;
+  }
+  .menu-btn:hover{ background:var(--input-focus) }
+  .slide-menu{ position:fixed; top:0; right:0; width:0; height:100%; overflow:hidden; background:var(--card);
+    transition:width .28s ease; z-index:1100; padding-top:60px; box-shadow:-12px 0 30px rgba(0,0,0,.6);
+  }
+  .slide-menu.open{ width:300px; }
+  .slide-menu .close-btn{ position:absolute; right:12px; top:12px; font-size:26px; background:transparent; color:#fff; border:none; cursor:pointer }
+  .slide-menu h3{ margin:14px 18px; opacity:.9 }
+  .slide-menu .nav-btn{
+    display:block; width:86%; margin:12px auto; padding:12px; border-radius:10px; border:none; font-weight:700;
+    background:linear-gradient(45deg,var(--accent1),var(--accent2)); color:#fff; cursor:pointer; box-shadow:0 6px #c0392b;
+  }
+  .slide-menu .nav-btn:hover{ transform:translateY(-2px) }
+  .slide-menu .nav-logout{
+    background: linear-gradient(45deg,#c0392b,#e74c3c);
+    box-shadow:0 6px #922b21;
+  }
+  .page{ max-width:980px; margin:70px auto 40px; padding:18px; background:var(--card); border-radius:14px; box-shadow:0 12px 30px rgba(0,0,0,.6) }
+  .logo{ text-align:center; margin-bottom:16px }
+  .logo img{ width:110px; height:110px; border-radius:50%; object-fit:cover; box-shadow:0 6px 16px rgba(0,0,0,.6) }
+  h1,h2,h3{ margin:8px 0 12px }
+  input, textarea, button{
+    width:100%; padding:10px; margin:6px 0; border-radius:10px; border:2px solid #ccc; background:var(--input); color:#fff; font-size:15px;
+  }
+  textarea{ min-height:90px; max-height:260px; resize:vertical }
+  input:focus, textarea:focus{ outline:none; border-color:#00bfff; box-shadow:0 0 12px #00bfff; background:var(--input-focus) }
+  button{ background:linear-gradient(45deg,var(--accent1),var(--accent2)); color:#fff; border:none; font-weight:700; cursor:pointer; box-shadow:0 6px #c0392b; padding:10px 12px }
+  .btn-green{ background:linear-gradient(45deg,var(--green1),var(--green2)); box-shadow:0 6px #1e8449 }
+  .btn-red{ background:linear-gradient(45deg,#c0392b,#e74c3c); box-shadow:0 6px #922b21 }
+  .btn-gray{ background:gray }
+  .section{ display:none }
+  .section.active{ display:block }
+  .card{ background:#15233d; padding:14px; border-radius:12px; margin-bottom:12px; box-shadow:0 6px 18px rgba(0,0,0,.45) }
+  .center-row{ display:flex; gap:10px; justify-content:center; align-items:center; margin-top:8px; flex-wrap:wrap }
+  .small{ width:180px }
+  .list{ background:var(--input); padding:10px; border-radius:8px; color:#b0bec5; max-height:220px; overflow:auto }
+  .note{ opacity:.8; font-size:13px; margin-top:8px }
+  .chat-list{ display:flex; flex-direction:column; gap:8px; max-height:520px; overflow:auto }
+  .chat-item{
+    display:flex; align-items:center; gap:12px; background:#0f2238; padding:10px; border-radius:12px; cursor:pointer;
+  }
+  .avatar{
+    width:44px; height:44px; border-radius:50%; background:#0d1b30; display:flex; align-items:center; justify-content:center; font-weight:800; color:#9cc3ff; flex:0 0 44px; overflow:hidden;
+  }
+  .avatar img{ width:100%; height:100%; object-fit:cover; display:block }
+  .chat-meta{ flex:1; min-width:0 }
+  .chat-name{ font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  .chat-preview{ font-size:13px; opacity:.8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  .chat-time{ font-size:12px; opacity:.6 }
+  .modal{ position:fixed; inset:0; background:rgba(0,0,0,.6); display:none; align-items:center; justify-content:center; z-index:1300 }
+  .modal.active{ display:flex }
+  .modal-card{ background:#132544; padding:16px; border-radius:12px; width:min(92vw,420px); box-shadow:0 10px 30px rgba(0,0,0,.5) }
+  .modal-header{ display:flex; align-items:center; justify-content:space-between; margin-bottom:8px }
+  .close-x{ background:transparent; border:none; color:#fff; font-size:22px; cursor:pointer }
+  .chat-panel{ display:none }
+  .chat-panel.active{ display:block }
+  .chat-header{
+    display:flex; align-items:center; gap:10px; padding:10px; background:#0e1f37; border-radius:12px; position:relative;
+  }
+  .chat-header .close-x{ position:absolute; right:8px; top:8px }
+  .chat-title{ font-weight:800 }
+  .bubble-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 10px;
+  max-height: 58vh;
+  overflow-y: auto;
+  background: transparent; /* hilangkan background global */
+}
+
+.bubble {
+  max-width: 75%;
+  padding: 10px 14px;
+  border-radius: 14px;
+  word-wrap: break-word;
+  white-space: pre-wrap;
+}
+
+.bubble.left {
+  background: #1e3a5f; /* biru untuk user */
+  align-self: flex-start;
+  border-top-left-radius: 6px;
+}
+
+.bubble.right {
+  background: #28a745; /* hijau untuk kamu */
+  align-self: flex-end;
+  border-top-right-radius: 6px;
+}
+  .chat-input-row input {
+    flex: 3; /* lebih panjang dari tombol */
+    height: 60px; /* tinggi lebih besar */
+    font-size: 18px;
+    padding: 14px 18px;
+}
+.chat-input-row button {
+    flex: 1; /* tombol lebih kecil */
+    height: 60px;
+    font-size: 16px;
+}
+</style>
+</head>
+<body>
+<!-- Kode body & script tetap sama seperti yang kamu kirim, hanya teks alert dan placeholder diperbaiki -->
+
+<!-- Hamburger (muncul setelah login) -->
+<div id="menuBtn" class="menu-btn" onclick="openSlide()">☰</div>
+
+<!-- Slide menu -->
+<div id="slideMenu" class="slide-menu" aria-hidden="true">
+  <button class="close-btn" onclick="closeSlide()" aria-label="Tutup">✖</button>
+  <h3 style="margin-top:46px">Menu</h3>
+  <button class="nav-btn" onclick="showSection('jasher'); closeSlide()">MENU JASHER</button>
+  <button class="nav-btn" onclick="showSection('token'); closeSlide()">ADD TOKEN</button>
+  <button class="nav-btn" onclick="showSection('group'); closeSlide()">ADD GROUP</button>
+
+  <!-- ===== Tambahan tombol CEK RIWAYAT ===== -->
+  <button class="nav-btn" onclick="showSection('riwayat'); closeSlide()">CEK RIWAYAT</button>
+
+  <button class="nav-btn nav-logout" onclick="logout(); closeSlide()">LOGOUT</button>
+</div>
+
+<!-- LOGIN PAGE -->
+<div id="loginPage" class="page" style="max-width:480px; margin-top:90px;">
+  <div class="logo">
+    <img src="https://files.catbox.moe/nm6c94.png" alt="logo"/>
+    <div style="font-weight:800; margin-top:8px; color:#ff3b3b">TZY | Rann JASEB API</div>
+  </div>
+
+  <div class="card">
+    <h2>🔐 Login</h2>
+    <input id="loginUser" placeholder="Username" />
+    <input id="loginPass" type="password" placeholder="Password" />
+    <<div style="display:flex; gap:10px; margin-top:8px;">
+  <button onclick="checkLogin()" style="flex:1">Login</button>
+</div>
+<div style="text-align:center; margin-top:10px; font-size:14px;">
+  <a href="#" onclick="showRegister()">Create akun</a>
+</div>
+    <div class="note">Wajib Mempunyai Akun Website Untuk Login, Atau Buat Akun Webiste Dulu</div>
+  </div>
+</div>
+
+<!-- REGISTER PAGE -->
+<div id="registerPage" class="page" style="max-width:480px; margin-top:90px; display:none;">
+  <div class="logo">
+    <img src="https://files.catbox.moe/nm6c94.png" alt="logo"/>
+    <div style="font-weight:800; margin-top:8px; color:#ff3b3b">TZY | Rann JASEB API - Register</div>
+  </div>
+
+  <div class="card">
+    <h2>📝 Buat Akun</h2>
+    <input id="regUser" placeholder="Username" />
+    <input id="regPass" type="password" placeholder="Password" />
+    <div style="display:flex; gap:10px; margin-top:8px;">
+      <button onclick="createAccount()" style="flex:1">Daftar</button>
+      <button onclick="showLogin()" class="btn-gray" style="flex:1">Batal</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN BOT PAGE (tampil setelah login) -->
+<div id="botPage" class="page" style="display:none;">
+  <div class="logo">
+    <img src="https://files.catbox.moe/nm6c94.png" alt="logo"/>
+    <div style="font-weight:800; margin-top:8px; color:#ff3b3b">TZY | Rann JASEB API</div>
+    <div id="loginInfo" style="margin-top:6px; opacity:.9"></div>
+  </div>
+
+  <!-- SECTION: MENU JASHER (HANYA FITUR GROUP DAN JUMLAH GROUP - TIDAK MENAMPILKAN ID) -->
+  <div id="section-jasher" class="section active">
+    <div class="card">
+      <h2>📋 Dashboard Jasher</h2>
+      <p>Jumlah Group Telegram: <span id="jumlahGroup">0</span></p>
+      <div class="note">(Angka diambil dari jumlah ID group yang tersimpan, ID tidak ditampilkan di halaman ini.)</div>
+    </div>
+
+    <!-- fitur: kirim pesan ke semua group -->
+    <div class="card">
+      <h3>✉️ Kirim Pesan ke Semua Group</h3>
+      <textarea id="jasherMessage" placeholder="Tulis pesan untuk dikirim ke semua group..."></textarea>
+      <div class="center-row">
+        <button onclick="sendMessageFromJasher()">Kirim ke Semua Group</button>
+      </div>
+      <div id="jasherSendStatus" class="note"></div>
+    </div>
+
+    <!-- fitur: kirim foto ke semua group (sekarang support caption gabungan dari jasherMessage) -->
+    <div class="card">
+      <h3>🖼️ Kirim Foto ke Semua Group</h3>
+      <input id="jasherPhoto" type="file" accept="image/*" />
+      <div class="center-row">
+        <button onclick="sendPhotoFromJasher()">Kirim Foto ke Semua Group</button>
+      </div>
+      <div id="jasherPhotoStatus" class="note"></div>
+    </div>
+
+    <!-- fitur: auto kirim -->
+    <div class="card">
+      <h3>⏱️ Auto Kirim</h3>
+      <label class="note">Interval (detik):</label>
+      <input id="jasherInterval" type="number" min="10" placeholder="Misal 300 = 5 menit" />
+      <div class="center-row">
+        <button class="btn-green" onclick="startAutoFromJasher()">Start Auto</button>
+        <button class="btn-red" onclick="stopAutoFromJasher()">Stop Auto</button>
+      </div>
+      <div id="jasherAutoStatus" class="note"></div>
+    </div>
+  </div>
+
+  <!-- SECTION: ADD TOKEN -->
+  <div id="section-token" class="section">
+    <div class="card">
+      <h2>🔑 Add Token</h2>
+      <input id="tokenInput" placeholder="Masukkan token bot Telegram" />
+      <div class="note">Token disimpan per pengguna (localStorage). Token diperlukan untuk fitur pengiriman.</div>
+      <div class="center-row" style="margin-top:8px;">
+        <button onclick="saveToken()">Simpan Token</button>
+        <button onclick="hapusToken()" class="btn-red">Hapus Token</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION: ADD / MANAGE GROUP -->
+  <div id="section-group" class="section">
+    <div class="card">
+      <h2>👥 Add / Manage Group</h2>
+      <label class="note">Masukkan ID group (pisah dengan spasi, enter, atau koma):</label>
+      <textarea id="groupInput" placeholder="-1001234567890 -1009876543210"></textarea>
+
+      <div class="center-row">
+        <button class="btn-green" onclick="addGroupsFromInput()">Tambah Group</button>
+        <button class="btn-red" onclick="removeGroupsFromInput()">Hapus Group</button>
+      </div>
+
+      <div class="center-row" style="margin-top:12px;">
+        <button class="btn-gray" onclick="clearAllIDs()">CLEAR ID</button>
+      </div>
+
+      <label class="note" style="margin-top:12px">Atau upload file .txt (satu ID per baris):</label>
+      <input id="fileInput" type="file" accept=".txt" onchange="loadGroupsFromFile()" />
+
+      <div style="margin-top:12px" class="note">Daftar ID group (lihat/kelola di sini):</div>
+      <div id="groupListContainer" class="list"></div>
+    </div>
+  </div>
+
+  <!-- ===== SECTION: CEK RIWAYAT (Dashboard daftar chat) ===== -->
+  <div id="section-riwayat" class="section">
+    <div class="card">
+      <h2>📜 Cek Riwayat</h2>
+      <div id="chatList" class="chat-list"></div>
+      <div class="note">Klik foto untuk detail profil. Klik baris chat untuk membuka percakapan (tekan lama untuk opsi hapus).</div>
+
+      <!-- Tombol CLEAR RIWAYAT -->
+      <div class="center-row" style="margin-top:12px;">
+        <button class="btn-red" onclick="clearAllRiwayat()">CLEAR RIWAYAT</button>
+      </div>
+    </div>
+
+    <!-- Panel chat penuh -->
+    <div id="chatPanel" class="chat-panel">
+      <div class="card">
+        <div class="chat-header">
+          <div class="avatar" id="chatAvatar"></div>
+          <div>
+            <div class="chat-title" id="chatTitle">Nama</div>
+            <div class="chat-time" id="chatSub">username • id</div>
+          </div>
+          <!-- Tombol silang untuk kembali ke dashboard riwayat -->
+          <button class="close-x" onclick="closeChatPanel()" title="Tutup">✖</button>
+        </div>
+
+        <div id="bubbleWrap" class="bubble-wrap"></div>
+
+        <div class="chat-input-row">
+          <input id="replyInput" placeholder="Tulis balasan..."
+       onkeydown="if(event.key==='Enter'){kirimBalasan();}"
+       autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+          <button class="btn-green" onclick="kirimBalasan()">Kirim</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Modal Profil User ===== -->
+<div id="profileModal" class="modal" onclick="if(event.target===this) toggleProfileModal(false)">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3>Detail Pengguna</h3>
+      <button class="close-x" onclick="toggleProfileModal(false)">✖</button>
+    </div>
+    <div style="display:flex; gap:12px; align-items:center; margin-bottom:8px;">
+      <div class="avatar" id="modalAvatar"></div>
+      <div>
+        <div style="font-weight:800" id="modalName">Nama</div>
+        <div id="modalUser" style="opacity:.8; font-size:13px">@username</div>
+      </div>
+    </div>
+    <div class="list" style="max-height:none">
+      <div><b>ID:</b> <span id="modalId"></span></div>
+      <div><b>Nama:</b> <span id="modalName2"></span></div>
+      <div><b>Username:</b> <span id="modalUser2"></span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Modal Hapus Riwayat (long-press) ===== -->
+<div id="deleteModal" class="modal" onclick="if(event.target===this) toggleDeleteModal(false)">
+  <div class="modal-card" style="text-align:center;">
+    <h3>Hapus Riwayat?</h3>
+    <p style="opacity:.8;font-size:14px;">Apakah Anda yakin ingin menghapus riwayat chat ini?</p>
+    <div class="center-row" style="margin-top:12px;">
+      <button class="btn-green" onclick="confirmDeleteRiwayat()">✅ Hapus</button>
+      <button class="btn-red" onclick="toggleDeleteModal(false)">❌ Batal</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- AUTH / INIT ---------- */
+const validUsers = { "rann":"rann1234", "Ress":"Ress1" };
+let currentUser = localStorage.getItem("currentUser") || null;
+let groups = [];
+let botToken = "";
+let autoIntervalId = null;
+function key(k){ return currentUser ? `${k}_${currentUser}` : k; }
+
+function checkLogin(){
+  const u = (document.getElementById("loginUser").value || "").trim();
+  const p = (document.getElementById("loginPass").value || "").trim();
+
+  // Gabungkan user default + user terdaftar
+  let storedUsers = JSON.parse(localStorage.getItem("registeredUsers") || "{}");
+  const allUsers = { ...validUsers, ...storedUsers };
+
+  if(allUsers[u] && allUsers[u] === p){
+    localStorage.setItem("isLoggedIn","true");
+    localStorage.setItem("currentUser", u);
+    currentUser = u;
+    loadUserData();
+    showBotPage();
+  } else {
+    alert("Login salah!");
+  }
+}
+/* logout di slide menu */
+function logout(){
+  localStorage.removeItem("isLoggedIn");
+  localStorage.removeItem("currentUser");
+  currentUser = null;
+  location.reload();
+}
+
+function showRegister(){
+  document.getElementById("loginPage").style.display = "none";
+  document.getElementById("registerPage").style.display = "block";
+}
+
+function showLogin(){
+  document.getElementById("registerPage").style.display = "none";
+  document.getElementById("loginPage").style.display = "block";
+}
+
+function createAccount(){
+  const u = (document.getElementById("regUser").value || "").trim();
+  const p = (document.getElementById("regPass").value || "").trim();
+  if(!u || !p){
+    alert("Isi semua kolom!");
+    return;
+  }
+  // Ambil daftar user dari localStorage
+  let storedUsers = JSON.parse(localStorage.getItem("registeredUsers") || "{}");
+  if(storedUsers[u]){
+    alert("Username sudah digunakan!");
+    return;
+  }
+  // Simpan user baru
+  storedUsers[u] = p;
+  localStorage.setItem("registeredUsers", JSON.stringify(storedUsers));
+  alert("Akun berhasil dibuat! Silakan login.");
+  showLogin();
+}
+
+function showBotPage(){
+  document.getElementById("loginPage").style.display = "none";
+  document.getElementById("botPage").style.display = "block";
+  document.getElementById("menuBtn").style.display = "block";
+  document.getElementById("loginInfo").textContent = `User: ${currentUser}`;
+  showSection('jasher');
+}
+
+/* SLIDE */
+function openSlide(){ document.getElementById("slideMenu").classList.add('open'); document.getElementById("slideMenu").setAttribute('aria-hidden','false'); }
+function closeSlide(){ document.getElementById("slideMenu").classList.remove('open'); document.getElementById("slideMenu").setAttribute('aria-hidden','true'); }
+
+/* =========================================
+   DATA RIWAYAT (dummy disimpan per-user)
+   Struktur: conversations = [{ user:{id,username,first_name,photoUrl?}, messages:[{from:'user'|'me',text,time}] }]
+   ========================================= */
+let conversations = JSON.parse(localStorage.getItem(key("conversations")) || "[]");
+let activeChat = null; // { id, username, first_name, photoUrl? }
+
+/* Helper simpan/muat */
+function saveConversations(){ localStorage.setItem(key("conversations"), JSON.stringify(conversations)); }
+
+/* Buat avatar (pakai huruf awal) */
+function initials(name="U"){ return name.trim().slice(0,1).toUpperCase(); }
+function avatarHTML(user, size=44){
+  if(user.photoUrl){
+    return `<img src="${user.photoUrl}" alt="ava">`;
+  }
+  return `<span style="font-size:${size>44?20:16}px">${initials(user.first_name || user.username || "U")}</span>`;
+}
+
+/* Tambahkan riwayat baru (panggil ini dari backend saat ada pesan masuk) */
+function tambahRiwayatFromBot(userId, username, first_name, text, photoUrl){
+  const now = new Date().toISOString();
+  let conv = conversations.find(c=>c.user.id==userId);
+  if(!conv){
+    conv = { user:{ id:userId, username:username||"", first_name:first_name||"Pengguna", photoUrl:photoUrl||"" }, messages:[] };
+    conversations.unshift(conv);
+  }
+  conv.user.username = username || conv.user.username;
+  conv.user.first_name = first_name || conv.user.first_name;
+  if(photoUrl) conv.user.photoUrl = photoUrl;
+  conv.messages.push({ from:'user', text:text||'', time:now });
+  // Pindahkan convo ke paling atas
+  conversations = [conv, ...conversations.filter(c=>c!==conv)];
+  saveConversations();
+  // refresh tampilan jika lagi di riwayat atau di chat user ini
+  renderChatList();
+  if(activeChat && activeChat.id==userId){ renderChatPanel(conv); }
+}
+
+/* Dummy seed agar kelihatan (sekali saja) */
+(function seedDummy(){
+  if(localStorage.getItem(key("seeded"))) return;
+  tambahRiwayatFromBot(123456789, "rann", "Rann", "Halo bang, ini test ya");
+  tambahRiwayatFromBot(222333444, "ress", "Ress", "Mau tanya fitur jasher");
+  tambahRiwayatFromBot(123456789, "rann", "Rann", "Bisa balas dari web ga?");
+  localStorage.setItem(key("seeded"), "1");
+})();
+
+/* ====== RENDER DASHBOARD RIWAYAT ====== */
+function renderChatList(){
+  const wrap = document.getElementById("chatList");
+  if(!wrap) return;
+  if(!conversations.length){
+    wrap.innerHTML = `<div class="list"><i>Belum ada riwayat pesan.</i></div>`;
+    return;
+  }
+  wrap.innerHTML = conversations.map(conv=>{
+    const
